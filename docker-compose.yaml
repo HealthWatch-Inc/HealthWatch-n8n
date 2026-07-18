@@ -1,0 +1,95 @@
+name: healthwatch-n8n
+
+services:
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto:2.1.2-alpine
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./config/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - mosquitto-data:/mosquitto/data
+      - mosquitto-log:/mosquitto/log
+    networks:
+      - healthwatch-network
+
+  influxdb3-core:
+    container_name: influxdb3-core
+    image: influxdb:3-core
+    user: "root"
+    ports:
+      - "8181:8181"
+    command:
+      - influxdb3
+      - serve
+      - --node-id=node0
+      - --object-store=file
+      - --data-dir=/var/lib/influxdb3/data
+      - --plugin-dir=/var/lib/influxdb3/plugins
+    environment:
+      - INFLUXDB3_AUTH_TOKEN=${INFLUXDB3_AUTH_TOKEN}
+      - INFLUXDB3_DATABASE_NAME=${INFLUXDB3_DATABASE_NAME}
+    volumes:
+      - influxdb3-data:/var/lib/influxdb3/data
+      - influxdb3-plugins:/var/lib/influxdb3/plugins
+    networks:
+      - healthwatch-network
+
+  telegraf:
+    container_name: telegraf
+    image: telegraf:1.38-alpine
+    depends_on:
+      - influxdb3-core
+      - mosquitto
+    environment:
+      - INFLUXDB3_AUTH_TOKEN=${INFLUXDB3_AUTH_TOKEN}
+      - INFLUXDB3_DATABASE_NAME=${INFLUXDB3_DATABASE_NAME}
+    volumes:
+      - ./config/telegraf.conf:/etc/telegraf/telegraf.conf:ro
+    networks:
+      - healthwatch-network
+  
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:main-ubuntu-slim
+    ports:
+      - "3000:3000"
+    depends_on:
+      - influxdb3-core
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GF_SECURITY_ADMIN_USER}
+      - GF_SECURITY_ADMIN_PASSWORD=${GF_SECURITY_ADMIN_PASSWORD}
+      - INFLUXDB3_DATABASE_NAME=${INFLUXDB3_DATABASE_NAME}
+      - INFLUXDB3_AUTH_TOKEN=${INFLUXDB3_AUTH_TOKEN}
+    volumes:
+      - grafana-data:/var/lib/grafana
+      - ./grafana/datasources:/etc/grafana/provisioning/datasources
+      - ./grafana/dashboards/dashboard.yaml:/etc/grafana/provisioning/dashboards/dashboard.yaml
+      - ./grafana/dashboards:/var/lib/grafana/dashboards
+    networks:
+      - healthwatch-network
+  n8n:
+    container_name: n8n
+    image: n8nio/n8n:stable
+    ports:
+      - "5678:5678"
+    environment:
+      - GENERIC_TIMEZONE=${GENERIC_TIMEZONE}
+      - TZ=${TZ}
+      - N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS=${N8N_ENFORCE_SETTINGS_FILE_PERMISSIONS}
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - healthwatch-network
+
+volumes:
+  mosquitto-data:
+  mosquitto-log:
+  influxdb3-data:
+  influxdb3-plugins:
+  grafana-data:
+  n8n_data:
+
+networks:
+  healthwatch-network:
+    driver: bridge
