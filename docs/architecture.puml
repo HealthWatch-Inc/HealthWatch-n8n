@@ -1,0 +1,55 @@
+@startuml
+!include https://raw.githubusercontent.com/plantuml-stdlib/C4-PlantUML/master/C4_Container.puml
+
+LAYOUT_WITH_LEGEND()
+
+Person(elder, "Adulto Mayor")
+Person(caregiver, "Cuidador / Personal Médico")
+
+System_Boundary(iot_layer, "1. Capa de Percepción (Simulada)") {
+    Container(esp32, "Simulador de Wearable", "Python Script", "Simula el envío síncrono de telemetría de sensores (MPU6050 y MAX30100)")
+}
+
+System_Boundary(net_layer, "2. Capa de Red e Ingesta") {
+    Container(mqtt, "Mosquitto", "Broker MQTT (OpenSource)", "Transporte ligero de mensajes y tópicos por paciente")
+    Container(telegraf, "Telegraf", "Agente de Ingesta (OpenSource)", "Consume MQTT en paralelo para persistencia directa y masiva")
+}
+
+System_Boundary(intel_layer, "3. Capa de Orquestación e Inteligencia (Localhost)") {
+    Container(n8n, "n8n Open Source", "Workflow Engine", "Orquestador basado en eventos. Gestiona buffers por paciente, fusiona estados de sensores y previene spam de alertas")
+    Container(fastapi, "FastAPI / Python API", "Docker Container", "Microservicio local que expone y ejecuta los modelos de Redes Neuronales (1D-CNN / LSTM)")
+}
+
+System_Boundary(cloud_layer, "4. Capa de Persistencia y Servicios") {
+    ContainerDb(influx, "InfluxDB 3", "Time Series Database", "Almacenamiento indexado de telemetría histórica para análisis retrospectivo")
+    Container(firebase, "Firebase", "Auth + Firestore", "Gestión de autenticación de usuarios y control de medicación")
+}
+
+System_Boundary(app_layer, "5. Capa de Aplicación y Visualización") {
+    Container(mobile, "App Móvil", "React Native", "Notificaciones push críticas instantáneas de caídas/anomalías validadas")
+    Container(grafana, "Grafana", "Dashboard Web", "Visualización en tiempo real de métricas biométricas y estados de alerta de la IA")
+}
+
+' Interacciones de Actores
+Rel(elder, esp32, "Usa (Simulado)")
+Rel(caregiver, mobile, "Recibe alertas y monitorea")
+Rel(caregiver, grafana, "Visualiza dashboards médicos")
+
+' Flujo de Telemetría e Ingesta
+Rel(esp32, mqtt, "Publica telemetría JSON", "MQTT")
+Rel(mqtt, telegraf, "Suscripción persistente", "MQTT")
+Rel(telegraf, influx, "Escribe ráfagas de datos históricos", "InfluxQL/Line Protocol")
+
+' Flujo Inteligente Híbrido (n8n & FastAPI)
+Rel(mqtt, n8n, "Dispara flujos por eventos críticos", "MQTT Trigger")
+Rel(n8n, fastapi, "Envía buffers de datos para predicción", "HTTP POST (JSON)")
+Rel(fastapi, n8n, "Retorna clasificaciones de la Red Neuronal", "HTTP Response")
+Rel(n8n, influx, "Consulta métricas cruzadas para Fusión Sensorial", "HTTP / API Query")
+
+' Flujos de Alertas y Salidas de n8n
+Rel(n8n, firebase, "Registra incidencias validadas y estados", "Firestore API")
+Rel(mobile, fastapi, "Consume endpoints de lógica de negocio", "REST API (HTTPS)")
+Rel(fastapi, firebase, "Verifica tokens de autenticación", "OAuth2")
+Rel(grafana, influx, "Consulta telemetría para gráficos", "Flux / SQL")
+
+@enduml
