@@ -1,0 +1,680 @@
+{
+  "name": "My workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "topics": "healthwatch/+/+/biometrics",
+        "options": {
+          "jsonParseBody": true
+        }
+      },
+      "type": "n8n-nodes-base.mqttTrigger",
+      "typeVersion": 1,
+      "position": [
+        -400,
+        -192
+      ],
+      "id": "5b4c0564-acba-45c6-a7d3-f5a48402adb2",
+      "name": "MQTT Trigger",
+      "credentials": {
+        "mqtt": {
+          "id": "JXpjcVvZ8d4U1num",
+          "name": "MQTT account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData(\"global\");\nconst payload = $input.item.json;\nconst patientId = payload.id_patient;\n\nstaticData.buffers = staticData.buffers || {};\nstaticData.buffers[patientId] = staticData.buffers[patientId] || [];\n\nstaticData.contadores = staticData.contadores || {};\nstaticData.contadores[patientId] = staticData.contadores[patientId] || 0;\n\nstaticData.buffers[patientId].push(payload);\nstaticData.contadores[patientId]++;\n\nif (staticData.buffers[patientId].length > 30) {\n  staticData.buffers[patientId].shift();\n}\n\nconst cantidadActual = staticData.buffers[patientId].length;\nconst stride = 5;\n\nconst evaluarCaidas = (cantidadActual >= 20) && (staticData.contadores[patientId] % stride === 0);\nconst evaluarSalud = (cantidadActual === 30) && (staticData.contadores[patientId] % stride === 0);\n\nconst datos_caida = evaluarCaidas ? staticData.buffers[patientId].slice(-20) : null;\nconst datos_vitales = evaluarSalud ? staticData.buffers[patientId] : null;\n\nreturn [{\n  json: {\n    paciente_id: patientId,\n    ventana_caidas: evaluarCaidas,\n    ventana_salud: evaluarSalud,\n    payload_caidas: datos_caida,\n    payload_vitales: datos_vitales\n  }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -192,
+        -192
+      ],
+      "id": "d6fcdf4f-a778-4799-a1d0-1a345c2fdc80",
+      "name": "Almacenar datos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/ml/n8n/caidas",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        288,
+        -544
+      ],
+      "id": "5a7bc8ce-5cd9-4582-9642-5662358b9281",
+      "name": "HTTP ML_Caídas"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/ml/n8n/salud",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        320,
+        -96
+      ],
+      "id": "8ea9536b-b7d8-4bbb-a226-fa0f212ce1a1",
+      "name": "HTTP ML_Corazón"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3d34861-3495-4186-a33f-0b2e315c332f",
+              "leftValue": "={{ $json.clasificacion }}",
+              "rightValue": "warning",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b7a1b17d-7c17-412d-a9b8-aa9df354a91d",
+              "leftValue": "={{ $json.clasificacion }}",
+              "rightValue": "bad",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        464,
+        -96
+      ],
+      "id": "996f0caf-623b-4462-a9ea-a5ceba51531e",
+      "name": "Tiene malos signos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        -160
+      ],
+      "id": "e00a1043-176d-49de-b2b4-9744c674b35a",
+      "name": "HTTP Notificar Signos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        -528
+      ],
+      "id": "5c940bd7-e270-4373-981c-c015bcb3ad04",
+      "name": "HTTP Notificar Caída"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://example.com/api",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        1280,
+        -352
+      ],
+      "id": "437e76c4-02e3-47ff-8700-0e000d26db85",
+      "name": "HTTP Notificar Emergencia"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c8f58ef1-1634-421c-8241-a5312ebec5ea",
+              "leftValue": "={{ $json.ventana_caidas }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -304
+      ],
+      "id": "a7bbe3bb-a93d-4749-9f64-b8e33344fdb5",
+      "name": "20 datos"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "c8f58ef1-1634-421c-8241-a5312ebec5ea",
+              "leftValue": "={{ $json.ventana_salud }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        96,
+        -80
+      ],
+      "id": "732d9bf4-5bc0-4e4f-8aef-4a48e15da3bd",
+      "name": "30 datos"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/ml/n8n/salud",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ $('20 datos').first().json }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.4,
+      "position": [
+        368,
+        -368
+      ],
+      "id": "41371996-3e15-4124-9929-c731c954cb3e",
+      "name": "HTTP ML_Corazón2"
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ !$json.es_caida && $('20 datos').item.json.ventana_salud }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    },
+                    "id": "fa61b25e-47ce-4a7d-9d95-1660799a852c"
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Caída y 30 datos"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 3
+                },
+                "conditions": [
+                  {
+                    "id": "30c9fe0a-6b35-43b2-95fa-ad0706e6e114",
+                    "leftValue": "={{ $json.es_caida }}",
+                    "rightValue": true,
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "Solo caída"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        528,
+        -544
+      ],
+      "id": "6d976fe6-d501-4eda-9ac4-0adf775215c5",
+      "name": "Switch"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "a3d34861-3495-4186-a33f-0b2e315c332f",
+              "leftValue": "={{ $json.clasificacion }}",
+              "rightValue": "warning",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "b7a1b17d-7c17-412d-a9b8-aa9df354a91d",
+              "leftValue": "={{ $json.clasificacion }}",
+              "rightValue": "bad",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "or"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        576,
+        -368
+      ],
+      "id": "fb44aaca-8b3c-4edb-83f1-5d7e92125708",
+      "name": "Tiene malos signos2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9cbd4172-f013-4650-87ad-a070d77f2844",
+              "leftValue": "={{ $json.enviar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        -352
+      ],
+      "id": "5d7bb790-3da8-4cc8-a913-e1335422a6b9",
+      "name": "Pasó 1 minuto"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData(\"global\");\nconst patientId = $input.item.json.paciente_id || \"default\";\n\nconst tipoAlerta =  \"signos_vitales\";\n\nstaticData.ultimasAlertas = staticData.ultimasAlertas || {};\nstaticData.ultimasAlertas[patientId] = staticData.ultimasAlertas[patientId] || {};\n\nconst ahora = Date.now();\nconst ultimaSignos = staticData.ultimasAlertas[patientId][tipoAlerta] || 0;\nconst ultimaEmergencia = staticData.ultimasAlertas[patientId][\"emergencia_critica\"] || 0;\n\nconst pasoTiempoNormal = (ahora - ultimaSignos) >= (60 * 1000);\nconst silenciadoPorEmergencia = (ahora - ultimaEmergencia) < (60 * 1000); \n\nif (pasoTiempoNormal && !silenciadoPorEmergencia) {\n  staticData.ultimasAlertas[patientId][\"signos_vitales\"] = ahora;\n  return [{ json: { enviar: true, ...$input.item.json } }];\n} else {\n  return [{ json: { enviar: false, bloqueado_por_emergencia: silenciadoPorEmergencia } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        656,
+        -112
+      ],
+      "id": "38c64474-b062-4d87-8b16-36bcc06b768c",
+      "name": "Espera signos"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData(\"global\");\nconst patientId = $input.item.json.paciente_id || \"default\";\n\nconst tipoAlerta = \"caida_detectada\"; \n\nstaticData.ultimasAlertas = staticData.ultimasAlertas || {};\nstaticData.ultimasAlertas[patientId] = staticData.ultimasAlertas[patientId] || {};\n\nconst ahora = Date.now();\nconst ultima = staticData.ultimasAlertas[patientId][tipoAlerta] || 0;\n\nif ((ahora - ultima) >= (1 * 60 * 1000)) {\n  staticData.ultimasAlertas[patientId][tipoAlerta] = ahora;\n  return [{ json: { enviar: true, ...$input.item.json } }];\n} else {\n  return [{ json: { enviar: false } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -352
+      ],
+      "id": "ee341b0d-4ca9-4d81-95f9-127168f896c7",
+      "name": "Espera caida"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9cbd4172-f013-4650-87ad-a070d77f2844",
+              "leftValue": "={{ $json.enviar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        960,
+        -512
+      ],
+      "id": "0f18ac13-6745-4663-922c-96ad0f90d7ae",
+      "name": "Pasó 1 minuto1"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "9cbd4172-f013-4650-87ad-a070d77f2844",
+              "leftValue": "={{ $json.enviar }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        832,
+        -112
+      ],
+      "id": "71af98fc-75fa-449a-8449-30e3abd3c8a7",
+      "name": "Pasó 1 minuto2"
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData(\"global\");\nconst patientId = $input.item.json.paciente_id || \"default\";\n\nconst tipoAlerta = \"emergencia_critica\"; \n\nstaticData.ultimasAlertas = staticData.ultimasAlertas || {};\nstaticData.ultimasAlertas[patientId] = staticData.ultimasAlertas[patientId] || {};\n\nconst ahora = Date.now();\nconst ultima = staticData.ultimasAlertas[patientId][tipoAlerta] || 0;\n\nif ((ahora - ultima) >= (1 * 60 * 1000)) {\n  staticData.ultimasAlertas[patientId][tipoAlerta] = ahora;\n  return [{ json: { enviar: true, ...$input.item.json } }];\n} else {\n  return [{ json: { enviar: false } }];\n}"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        784,
+        -512
+      ],
+      "id": "369fe505-5595-474e-b676-b2ba95a15507",
+      "name": "Espera emergencia"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "MQTT Trigger": {
+      "main": [
+        [
+          {
+            "node": "Almacenar datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Almacenar datos": {
+      "main": [
+        [
+          {
+            "node": "20 datos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "30 datos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP ML_Caídas": {
+      "main": [
+        [
+          {
+            "node": "Switch",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP ML_Corazón": {
+      "main": [
+        [
+          {
+            "node": "Tiene malos signos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tiene malos signos": {
+      "main": [
+        [
+          {
+            "node": "Espera signos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "20 datos": {
+      "main": [
+        [
+          {
+            "node": "HTTP ML_Caídas",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "30 datos": {
+      "main": [
+        [
+          {
+            "node": "HTTP ML_Corazón",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP ML_Corazón2": {
+      "main": [
+        [
+          {
+            "node": "Tiene malos signos2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Switch": {
+      "main": [
+        [
+          {
+            "node": "HTTP ML_Corazón2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Tiene malos signos2": {
+      "main": [
+        [
+          {
+            "node": "Espera emergencia",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Espera caida",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Notificar Signos": {
+      "main": [
+        []
+      ]
+    },
+    "Espera caida": {
+      "main": [
+        [
+          {
+            "node": "Pasó 1 minuto",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasó 1 minuto1": {
+      "main": [
+        []
+      ]
+    },
+    "Espera signos": {
+      "main": [
+        [
+          {
+            "node": "Pasó 1 minuto2",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Espera emergencia": {
+      "main": [
+        [
+          {
+            "node": "Pasó 1 minuto1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "a4c7a720-1f86-4d37-958d-e53acf531fbd",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "acac9540518bc870d999944c791669081ea316df6a5fba76bf9383cc5e0adbdc"
+  },
+  "nodeGroups": [],
+  "id": "pk9kCCRJeFEETs2Z",
+  "tags": []
+}
