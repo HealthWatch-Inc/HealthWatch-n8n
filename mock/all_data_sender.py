@@ -1,9 +1,13 @@
+import os
 import sys
 import time
 import json
 import random
 import math
+from dotenv import load_dotenv
 import paho.mqtt.client as mqtt
+
+load_dotenv()
 
 if len(sys.argv) == 3:
     ID_PATIENT = sys.argv[1]
@@ -13,11 +17,11 @@ else:
     ID_DEVICE = "dispositivo_reloj_01"
 
 # Configuración
-BROKER = "localhost"
-PORT = 1883
+BROKER = os.getenv("MQTT_BROKER") or "localhost"
+PORT = int(os.getenv("MQTT_PORT") or 1883)
 TOPIC = f"healthwatch/{ID_PATIENT}/{ID_DEVICE}/biometrics"
 
-client = mqtt.Client()
+client = mqtt.Client(client_id=f"mock_sender_{ID_PATIENT}_{ID_DEVICE}")
 
 print("Esperando a que el broker MQTT esté listo...")
 while True:

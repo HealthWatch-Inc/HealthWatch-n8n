@@ -49,6 +49,17 @@ services:
     networks:
       - healthwatch-network
   
+  mock:
+    container_name: mock
+    image: mock:latest
+    build:
+      context: .
+      dockerfile: Dockerfile
+    depends_on:
+      - mosquitto
+    networks:
+      - healthwatch-network
+  
   grafana:
     container_name: grafana
     image: grafana/grafana:main-ubuntu-slim
@@ -68,6 +79,7 @@ services:
       - ./grafana/dashboards:/var/lib/grafana/dashboards
     networks:
       - healthwatch-network
+
   n8n:
     container_name: n8n
     image: n8nio/n8n:stable
