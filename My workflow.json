@@ -11,14 +11,14 @@
       "type": "n8n-nodes-base.mqttTrigger",
       "typeVersion": 1,
       "position": [
-        -400,
-        -192
+        -688,
+        96
       ],
-      "id": "5b4c0564-acba-45c6-a7d3-f5a48402adb2",
+      "id": "661469c5-314a-4b54-b435-7fcf5db7cd3a",
       "name": "MQTT Trigger",
       "credentials": {
         "mqtt": {
-          "id": "JXpjcVvZ8d4U1num",
+          "id": "PI9IJL17yK55esiP",
           "name": "MQTT account"
         }
       }
@@ -30,10 +30,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        -192,
-        -192
+        -464,
+        96
       ],
-      "id": "d6fcdf4f-a778-4799-a1d0-1a345c2fdc80",
+      "id": "63718f0e-7490-4838-ba42-845eab25d3b3",
       "name": "Almacenar datos"
     },
     {
@@ -48,11 +48,12 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        288,
-        -544
+        -16,
+        0
       ],
-      "id": "5a7bc8ce-5cd9-4582-9642-5662358b9281",
-      "name": "HTTP ML_Caídas"
+      "id": "60252919-3003-4de2-8bbc-92301488ea93",
+      "name": "HTTP ML_Caídas",
+      "retryOnFail": true
     },
     {
       "parameters": {
@@ -66,10 +67,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        320,
-        -96
+        -16,
+        304
       ],
-      "id": "8ea9536b-b7d8-4bbb-a226-fa0f212ce1a1",
+      "id": "cf87979d-0248-434e-aa0c-41a5252561ed",
       "name": "HTTP ML_Corazón"
     },
     {
@@ -108,55 +109,82 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        464,
-        -96
+        208,
+        304
       ],
-      "id": "996f0caf-623b-4462-a9ea-a5ceba51531e",
+      "id": "0cdeeded-ae85-424b-a6a3-ffb9c18f9261",
       "name": "Tiene malos signos"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://example.com/api",
+        "url": "http://host.docker.internal:8000/api/notificaciones/signos",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "paciente_id",
+              "value": "={{ $('MQTT Trigger').item.json.message.id_patient }}"
+            }
+          ]
+        },
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1280,
-        -160
+        880,
+        304
       ],
-      "id": "e00a1043-176d-49de-b2b4-9744c674b35a",
+      "id": "f356fcd1-78a6-42f7-8238-c213a28881b0",
       "name": "HTTP Notificar Signos"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://example.com/api",
+        "url": "http://host.docker.internal:8000/api/notificaciones/caida",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "paciente_id",
+              "value": "={{ $('MQTT Trigger').item.json.message.id_patient }}"
+            }
+          ]
+        },
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1280,
-        -528
+        1328,
+        96
       ],
-      "id": "5c940bd7-e270-4373-981c-c015bcb3ad04",
+      "id": "0241e211-c809-4ff6-928a-697783bc327c",
       "name": "HTTP Notificar Caída"
     },
     {
       "parameters": {
         "method": "POST",
-        "url": "https://example.com/api",
+        "url": "http://host.docker.internal:8000/api/notificaciones/emergencia",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "paciente_id",
+              "value": "={{ $('MQTT Trigger').item.json.message.id_patient }}"
+            }
+          ]
+        },
         "options": {}
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        1280,
-        -352
+        1328,
+        -128
       ],
-      "id": "437e76c4-02e3-47ff-8700-0e000d26db85",
+      "id": "56c51a16-7566-409c-bc4d-33db33b7f253",
       "name": "HTTP Notificar Emergencia"
     },
     {
@@ -187,10 +215,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        96,
-        -304
+        -240,
+        0
       ],
-      "id": "a7bbe3bb-a93d-4749-9f64-b8e33344fdb5",
+      "id": "b4eb2e60-2b37-4fa3-a055-58b06e0fd107",
       "name": "20 datos"
     },
     {
@@ -221,10 +249,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        96,
-        -80
+        -240,
+        304
       ],
-      "id": "732d9bf4-5bc0-4e4f-8aef-4a48e15da3bd",
+      "id": "9f567269-29f2-4e38-8e29-3f1ff723f998",
       "name": "30 datos"
     },
     {
@@ -239,10 +267,10 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.4,
       "position": [
-        368,
-        -368
+        432,
+        -80
       ],
-      "id": "41371996-3e15-4124-9929-c731c954cb3e",
+      "id": "5e5f1fe4-c5c4-49e9-b65e-9693c15826a8",
       "name": "HTTP ML_Corazón2"
     },
     {
@@ -304,10 +332,10 @@
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.4,
       "position": [
-        528,
-        -544
+        208,
+        0
       ],
-      "id": "6d976fe6-d501-4eda-9ac4-0adf775215c5",
+      "id": "fcb6d1da-0c44-45a1-9b60-65cb2886edd3",
       "name": "Switch"
     },
     {
@@ -346,10 +374,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        576,
-        -368
+        656,
+        -80
       ],
-      "id": "fb44aaca-8b3c-4edb-83f1-5d7e92125708",
+      "id": "c4fe4450-fc6d-407b-8fe4-e1b316b14c2a",
       "name": "Tiene malos signos2"
     },
     {
@@ -380,10 +408,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        960,
-        -352
+        1104,
+        96
       ],
-      "id": "5d7bb790-3da8-4cc8-a913-e1335422a6b9",
+      "id": "36fc19a2-182b-439d-a514-8c847375dd87",
       "name": "Pasó 1 minuto"
     },
     {
@@ -393,10 +421,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        656,
-        -112
+        432,
+        304
       ],
-      "id": "38c64474-b062-4d87-8b16-36bcc06b768c",
+      "id": "fc652dc4-6c43-4b33-9be5-7b9846ea3bfb",
       "name": "Espera signos"
     },
     {
@@ -406,10 +434,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        784,
-        -352
+        880,
+        96
       ],
-      "id": "ee341b0d-4ca9-4d81-95f9-127168f896c7",
+      "id": "a3a79b53-37b6-4392-8da0-967d1a02b308",
       "name": "Espera caida"
     },
     {
@@ -440,10 +468,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        960,
-        -512
+        1104,
+        -128
       ],
-      "id": "0f18ac13-6745-4663-922c-96ad0f90d7ae",
+      "id": "0d39975c-f5ba-4936-9004-73d1f5d27533",
       "name": "Pasó 1 minuto1"
     },
     {
@@ -474,10 +502,10 @@
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.3,
       "position": [
-        832,
-        -112
+        656,
+        304
       ],
-      "id": "71af98fc-75fa-449a-8449-30e3abd3c8a7",
+      "id": "7d6834f3-28cf-4862-984f-601c9c5f141c",
       "name": "Pasó 1 minuto2"
     },
     {
@@ -487,10 +515,10 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        784,
-        -512
+        880,
+        -128
       ],
-      "id": "369fe505-5595-474e-b676-b2ba95a15507",
+      "id": "a17dbce6-a5a5-4b1d-b18e-4a4b1e32e438",
       "name": "Espera emergencia"
     }
   ],
@@ -598,7 +626,13 @@
             "index": 0
           }
         ],
-        []
+        [
+          {
+            "node": "Espera caida",
+            "type": "main",
+            "index": 0
+          }
+        ]
       ]
     },
     "Tiene malos signos2": {
@@ -619,11 +653,6 @@
         ]
       ]
     },
-    "HTTP Notificar Signos": {
-      "main": [
-        []
-      ]
-    },
     "Espera caida": {
       "main": [
         [
@@ -633,11 +662,6 @@
             "index": 0
           }
         ]
-      ]
-    },
-    "Pasó 1 minuto1": {
-      "main": [
-        []
       ]
     },
     "Espera signos": {
@@ -661,6 +685,39 @@
           }
         ]
       ]
+    },
+    "Pasó 1 minuto1": {
+      "main": [
+        [
+          {
+            "node": "HTTP Notificar Emergencia",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasó 1 minuto": {
+      "main": [
+        [
+          {
+            "node": "HTTP Notificar Caída",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pasó 1 minuto2": {
+      "main": [
+        [
+          {
+            "node": "HTTP Notificar Signos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": true,
@@ -669,12 +726,12 @@
     "binaryMode": "separate",
     "availableInMCP": false
   },
-  "versionId": "a4c7a720-1f86-4d37-958d-e53acf531fbd",
+  "versionId": "89e4584e-f917-4551-bb05-3db26d31f64b",
   "meta": {
     "templateCredsSetupCompleted": true,
-    "instanceId": "acac9540518bc870d999944c791669081ea316df6a5fba76bf9383cc5e0adbdc"
+    "instanceId": "1738378948d62d192aa6cab1f8168682387dfd759ef40cd65084e9d8d10ff315"
   },
   "nodeGroups": [],
-  "id": "pk9kCCRJeFEETs2Z",
+  "id": "bghmYAUNdC9Xdzq3",
   "tags": []
 }
